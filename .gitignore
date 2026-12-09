@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Akun Firebase untuk build (jangan di-commit)
+firebase.env.json

@@ -54,7 +54,7 @@ class ThresholdCard extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Atur batas otomatis pompa & peringatan tangki',
+                      'Atur batas pompa siram & pompa sumber',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: AppPalette.textSecondary,
@@ -74,8 +74,8 @@ class ThresholdCard extends StatelessWidget {
             current: soilMoisture,
             live: live,
             below: soilDry,
-            min: 10,
-            max: 85,
+            min: 5,
+            max: 95,
             onChanged: onSoilChanged,
             hint: !live
                 ? 'Pompa AUTO menyala bila kelembapan tanah di bawah ambang ini.'
@@ -90,23 +90,23 @@ class ThresholdCard extends StatelessWidget {
             child: Divider(height: 1, color: AppPalette.divider),
           ),
           _ThresholdSection(
-            label: 'Ambang Level Air Tangki',
+            label: 'Mulai Isi Wadah (Pompa Sumber)',
             color: AppPalette.primary,
             alertColor: AppPalette.coral,
             threshold: tankThreshold,
             current: waterLevel,
             live: live,
             below: tankLow,
-            min: 5,
-            max: 50,
+            min: 15,
+            max: 90,
             onChanged: onTankChanged,
             hint: !live
-                ? 'Peringatan muncul bila level air tangki di bawah ambang ini.'
+                ? 'Pompa sumber menyala di bawah ambang ini, mati di 80%.'
                 : tankLow
                 ? 'Saat ini ${waterLevel.toStringAsFixed(1)}%, di bawah '
-                      'ambang: peringatan aktif.'
-                : 'Saat ini ${waterLevel.toStringAsFixed(1)}%, tangki masih '
-                      'aman.',
+                      'ambang: pompa sumber mengisi sampai 80%.'
+                : 'Saat ini ${waterLevel.toStringAsFixed(1)}%, di atas '
+                      'ambang. Pengisian berhenti di 80%.',
           ),
           const SizedBox(height: 20),
           SizedBox(

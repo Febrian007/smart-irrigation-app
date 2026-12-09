@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../controllers/irrigation_controller.dart';
 import '../models/irrigation_state.dart';
+import '../services/esp32_sse_service.dart';
 import '../theme/app_palette.dart';
 import '../widgets/charts.dart';
 import '../widgets/connection_card.dart';
@@ -25,10 +26,17 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final TextEditingController _ipController = TextEditingController(
-    text: 'http://192.168.43.135',
+    text: Esp32SseService.firebaseUrl,
   );
   final IrrigationController _controller = IrrigationController();
   int _activeTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Langsung sambung ke Firebase saat aplikasi dibuka.
+    _controller.connect(_ipController.text);
+  }
 
   @override
   void dispose() {
@@ -58,7 +66,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _toast(
         _controller.state.isSimulation
             ? 'Ambang batas diperbarui (Simulasi)'
-            : 'Ambang batas disimpan ke ESP32',
+            : 'Ambang batas disimpan',
       );
     } catch (e) {
       _toast('Gagal menyimpan ambang batas: $e');
@@ -69,10 +77,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _controller.setConnectionMode(mode);
     if (mode == ConnectionMode.firebase &&
         _ipController.text.contains('192.168.')) {
-      _ipController.text = 'https://NAMA-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app';
+      _ipController.text = Esp32SseService.firebaseUrl;
     } else if (mode == ConnectionMode.local &&
-        _ipController.text.contains('firebasedatabase')) {
-      _ipController.text = 'http://192.168.137.10';
+        _ipController.text.contains('firebase')) {
+      _ipController.text = 'http://192.168.137.140';
     }
   }
 
@@ -162,6 +170,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             pumpMode: state.pumpMode,
             pumpOn: state.irrigationPumpOn,
             pumpActiveSec: state.pumpActiveSec,
+            tankPumpOn: state.tankPumpOn,
+            wateringLabel: state.wateringLabel,
             onCommand: _handlePumpCommand,
           ),
         ];
@@ -545,8 +555,8 @@ class _TankLowBanner extends StatelessWidget {
           SizedBox(width: 6),
           Expanded(
             child: Text(
-              'PERINGATAN: Level air tangki di bawah ambang batas! Segera '
-              'isi ulang.',
+              'PERINGATAN: Air di wadah di bawah 10%. Pompa siram '
+              'ditahan agar tidak jalan kering.',
               style: TextStyle(
                 color: AppPalette.coral,
                 fontWeight: FontWeight.w700,

@@ -10,6 +10,38 @@ class SseEvent {
 }
 
 class Esp32SseService {
+  // Diisi saat build: --dart-define-from-file=firebase.env.json
+  static const firebaseUrl = String.fromEnvironment('FIREBASE_URL');
+  static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const _email = String.fromEnvironment('FIREBASE_EMAIL');
+  static const _password = String.fromEnvironment('FIREBASE_PASSWORD');
+
+  String? _idToken;
+  DateTime _tokenAt = DateTime(0);
+
+  /// Login Firebase; token berlaku 1 jam, diperbarui setelah 50 menit.
+  Future<String> _firebaseToken() async {
+    final cached = _idToken;
+    if (cached != null &&
+        DateTime.now().difference(_tokenAt) < const Duration(minutes: 50)) {
+      return cached;
+    }
+    final res = await _requestJson(
+      'POST',
+      'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword'
+          '?key=$_apiKey',
+      body: {
+        'email': _email,
+        'password': _password,
+        'returnSecureToken': true,
+      },
+    );
+    final token = res['idToken'] as String?;
+    if (token == null) throw const HttpException('Login Firebase gagal');
+    _tokenAt = DateTime.now();
+    return _idToken = token;
+  }
+
   HttpClient? _sseClient;
   StreamSubscription<String>? _sseSub;
 
@@ -37,7 +69,9 @@ class Esp32SseService {
     try {
       final normalized = normalizeBaseUrl(baseUrl, isFirebase: isFirebase);
       final uri = Uri.parse(
-        isFirebase ? '$normalized/irrigation.json' : '$normalized/events',
+        isFirebase
+            ? '$normalized/irrigation.json?auth=${await _firebaseToken()}'
+            : '$normalized/events',
       );
       final request = await client.getUrl(uri);
       request.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
@@ -107,7 +141,11 @@ class Esp32SseService {
     Map<String, dynamic> body,
   ) async {
     final normalized = normalizeBaseUrl(baseUrl, isFirebase: true);
-    await _requestJson('PATCH', '$normalized/irrigation/control.json', body: body);
+    await _requestJson(
+      'PATCH',
+      '$normalized/irrigation/control.json?auth=${await _firebaseToken()}',
+      body: body,
+    );
   }
 
   Future<Map<String, dynamic>> _requestJson(
@@ -124,6 +162,9 @@ class Esp32SseService {
       }
       final res = await req.close();
       final resBody = await res.transform(utf8.decoder).join();
+      if (res.statusCode >= 400) {
+        throw HttpException('HTTP ${res.statusCode}');
+      }
       if (resBody.isEmpty || resBody == 'null') return {};
       final decoded = jsonDecode(resBody);
       return decoded is Map<String, dynamic> ? decoded : {};
