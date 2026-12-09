@@ -16,7 +16,7 @@ class IrrigationController extends ChangeNotifier {
 
   Timer? _reconnectTimer;
   Timer? _demoTimer;
-  String _currentBaseUrl = 'http://192.168.43.135';
+  String _currentBaseUrl = 'http://192.168.137.140';
   bool _disposed = false;
 
   IrrigationController({Esp32SseService? service})
@@ -129,6 +129,10 @@ class IrrigationController extends ChangeNotifier {
           _update(_state.mergeFromJson(map, addLog: true));
         } catch (_) {}
         break;
+      case 'auth_revoked':
+      case 'cancel':
+        _scheduleReconnect();
+        break;
       case 'put':
       case 'patch':
         _handleFirebaseEvent(event.data);
@@ -198,13 +202,18 @@ class IrrigationController extends ChangeNotifier {
       var water = _state.waterLevel;
       var activeSec = _state.pumpActiveSec;
       var pumpOn = _state.irrigationPumpOn;
+      var refill = _state.tankPumpOn ?? false;
+
+      if (refill) water = min(100.0, water + 3.0);
+      if (water < _state.tankThreshold) refill = true;
+      if (water >= IrrigationState.refillStop) refill = false;
 
       if (pumpOn) {
         soil = min(70.0, soil + 2.4);
         water = max(5.0, water - 0.8);
         activeSec += 2;
       } else {
-        soil = max(20.0, soil - 1.5);
+        soil = max(10.0, soil - 1.5);
       }
 
       if (_state.pumpMode == 'AUTO') {
@@ -233,6 +242,7 @@ class IrrigationController extends ChangeNotifier {
           soilMoisture: soil,
           waterLevel: water,
           irrigationPumpOn: pumpOn,
+          tankPumpOn: refill,
           pumpActiveSec: activeSec,
           logs: nextLogs,
         ),

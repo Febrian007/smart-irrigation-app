@@ -15,6 +15,8 @@ class PumpControlCard extends StatelessWidget {
   final String pumpMode;
   final bool pumpOn;
   final int pumpActiveSec;
+  final bool? tankPumpOn;
+  final String? wateringLabel;
   final void Function(String command) onCommand;
 
   const PumpControlCard({
@@ -23,6 +25,8 @@ class PumpControlCard extends StatelessWidget {
     required this.pumpOn,
     required this.pumpActiveSec,
     required this.onCommand,
+    this.tankPumpOn,
+    this.wateringLabel,
   });
 
   @override
@@ -84,6 +88,20 @@ class PumpControlCard extends StatelessWidget {
             selected: selected,
             onSelect: (i) => onCommand(const ['auto', 'on', 'off'][i]),
           ),
+          if (wateringLabel != null || tankPumpOn != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              [
+                ?wateringLabel,
+                if (tankPumpOn != null)
+                  'Pompa sumber: ${tankPumpOn! ? 'ON' : 'OFF'}',
+              ].join(' · '),
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppPalette.textSecondary,
+              ),
+            ),
+          ],
         ],
       ),
     );

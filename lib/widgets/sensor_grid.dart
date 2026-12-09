@@ -19,7 +19,8 @@ class SensorGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final live = state.isLive;
     final hot = state.temperature > 35;
-    final tankLow = live && state.waterLevel < state.tankThreshold;
+    final tankLow = state.isTankLow;
+    final refilling = live && state.waterLevel < state.tankThreshold;
     final tankColor = tankLow ? AppPalette.coral : AppPalette.primary;
 
     return Column(
@@ -84,7 +85,11 @@ class SensorGrid extends StatelessWidget {
                         ),
                         if (live)
                           StatusPill(
-                            label: tankLow ? 'RENDAH' : 'AMAN',
+                            label: tankLow
+                                ? 'KOSONG'
+                                : refilling
+                                ? 'PERLU ISI'
+                                : 'AMAN',
                             color: tankLow ? AppPalette.coral : AppPalette.mint,
                             pulse: tankLow,
                           ),
@@ -102,7 +107,7 @@ class SensorGrid extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            'Ambang < ${state.tankThreshold.toStringAsFixed(0)}%',
+                            'Isi mulai < ${state.tankThreshold.toStringAsFixed(0)}%',
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppPalette.textMuted,
